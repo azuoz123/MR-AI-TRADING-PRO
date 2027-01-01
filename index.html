@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="MR AI TRADING PRO - منصة عربية لتحليل الذهب والفوركس">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>MR AI TRADING PRO</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--panel2:#17243a;--line:#26364f;--text:#edf3fb;--muted:#9aabc2;--blue:#55a6ff;--green:#37c991;--red:#ff6b78;--gold:#e9bb58}
+    *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#0d1728,#080e19 65%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;min-height:100vh}
+    .wrap{max-width:900px;margin:auto;padding:18px 14px 88px}.top{display:flex;align-items:center;gap:12px;margin:8px 0 22px}
+    .logo{width:48px;height:48px;border-radius:15px;background:#173354;display:grid;place-items:center;color:#70b7ff;font-size:23px;font-weight:800;border:1px solid #2b527c}
+    h1{font-size:18px;margin:0}.sub{font-size:12px;color:var(--muted);margin-top:3px}.pill{margin-inline-start:auto;border:1px solid #745c2b;background:#302817;color:#f0ca72;border-radius:30px;padding:6px 10px;font-size:11px}
+    .hero{background:linear-gradient(120deg,#142b47,#132038);border:1px solid #294565;border-radius:22px;padding:19px;margin-bottom:15px}
+    .hero h2{font-size:21px;margin:0 0 7px}.hero p{margin:0;color:#b8c8dc;font-size:13px;line-height:1.7}
+    .section-title{font-size:15px;margin:20px 2px 10px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0}.card .label{font-size:12px;color:var(--muted)}.value{font-size:20px;font-weight:750;margin-top:7px}.small{font-size:11px;color:var(--muted);margin-top:5px}
+    .wide{grid-column:1/-1}.notice{border:1px solid #66542c;background:#2a2417;color:#e8cf91;border-radius:13px;padding:12px;font-size:12px;line-height:1.7;margin-top:14px}
+    .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.btn{border:1px solid #35516f;background:#172b44;color:var(--text);padding:11px 7px;border-radius:12px;font-weight:650;font-size:12px;cursor:pointer}.btn:active{transform:scale(.98)}
+    .btn.primary{background:#155b91;border-color:#287bb5}.btn.buy{color:#75e2b7;border-color:#24684e}.btn.sell{color:#ff9aa3;border-color:#753b46}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:10px}.muted{color:var(--muted)}.divider{height:1px;background:var(--line);margin:12px 0}
+    nav{position:fixed;bottom:0;left:0;right:0;background:#0c1524ed;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 4px calc(9px + env(safe-area-inset-bottom));backdrop-filter:blur(12px)}
+    nav button{background:none;border:0;color:var(--muted);font-size:11px;display:grid;gap:4px;justify-items:center;min-width:60px}nav button.active{color:#79baff}nav span{font-size:19px}
+    .hidden{display:none}.list{display:grid;gap:9px}.item{padding:12px;border-radius:13px;background:var(--panel);border:1px solid var(--line);font-size:13px}
+    input,select{width:100%;background:#0c1626;color:var(--text);border:1px solid var(--line);padding:12px;border-radius:11px;margin:7px 0 12px;font:inherit}
+    @media(min-width:650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.hero{padding:25px}.wrap{padding-top:28px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div class="logo">MR</div>
+      <div><h1>MR AI TRADING PRO</h1><div class="sub">منصة التحليل الذكي للأسواق</div></div>
+      <div class="pill">وضع تجريبي</div>
+    </header>
+
+    <section id="home">
+      <div class="hero">
+        <h2>مرحباً بك في منصة التحليل</h2>
+        <p>تابع الذهب والفوركس، وافهم أسباب الإشارات قبل اتخاذ أي قرار. لا يتم تنفيذ الصفقات من هذه المنصة.</p>
+        <div class="actions">
+          <button class="btn primary" onclick="showTab('analysis')">ابدأ التحليل</button>
+          <button class="btn" onclick="showTab('news')">الأخبار</button>
+          <button class="btn" onclick="showTab('risk')">إدارة المخاطر</button>
+        </div>
+      </div>
+      <div class="section-title">نظرة عامة</div>
+      <div class="grid">
+        <div class="card"><div class="label">الأداة الرئيسية</div><div class="value">XAUUSD</div><div class="small">الذهب مقابل الدولار</div></div>
+        <div class="card"><div class="label">حالة البيانات</div><div class="value" style="color:var(--gold)">تجريبية</div><div class="small">لا يوجد اتصال سعري بعد</div></div>
+        <div class="card"><div class="label">الإشارات</div><div class="value">يدوية</div><div class="small">بعد تأكيد إغلاق الشمعة</div></div>
+        <div class="card"><div class="label">التنفيذ</div><div class="value">MT5</div><div class="small">بيد المستخدم فقط</div></div>
+      </div>
+      <div class="notice">تنبيه: لا تعرض هذه النسخة أسعاراً حية أو إشارات تداول فعلية. سنربط مصدراً موثوقاً للبيانات ونختبر شروط التحليل قبل الاعتماد عليها.</div>
+    </section>
+
+    <section id="analysis" class="hidden">
+      <div class="section-title">محلل السوق</div>
+      <div class="card">
+        <div class="label">اختر الأداة</div>
+        <select id="symbol"><option>XAUUSD — الذهب</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>AUDUSD</option><option>USDCAD</option><option>NZDUSD</option></select>
+        <div class="label">الإطار الزمني</div>
+        <select id="tf"><option>15 دقيقة</option><option>1 ساعة</option><option>4 ساعات</option><option>يومي</option></select>
+        <div class="notice">المحلل غير متصل ببيانات السوق في هذه النسخة. هذه الصفحة هي هيكل واجهة فقط.</div>
+        <div class="actions"><button class="btn buy" onclick="demoSignal('BUY')">عرض مثال BUY</button><button class="btn sell" onclick="demoSignal('SELL')">عرض مثال SELL</button><button class="btn" onclick="demoSignal('WAIT')">انتظار</button></div>
+        <div id="signal" class="item" style="margin-top:12px">لم يتم إنشاء تحليل.</div>
+      </div>
+      <div class="section-title">عناصر التحليل المخطط لها</div>
+      <div class="list"><div class="item">EMA 20 / EMA 50 — اتجاه السوق</div><div class="item">RSI 14 — الزخم</div><div class="item">ATR 14 — قياس التقلبات</div><div class="item">BOS / CHOCH / FVG — هيكل السوق</div><div class="item">تأكيد الإشارة بعد إغلاق الشمعة</div></div>
+    </section>
+
+    <section id="news" class="hidden">
+      <div class="section-title">الأخبار الاقتصادية</div>
+      <div class="card"><div class="value">مركز الأخبار</div><p class="muted" style="font-size:13px;line-height:1.8">سيتم ربط هذه الصفحة بمصادر رسمية مثل الاحتياطي الفيدرالي ومكتب إحصاءات العمل ومجلس الذهب العالمي. لن نعرض أخباراً غير موثقة.</p><div class="notice">لا توجد أخبار مباشرة في النسخة الحالية. لا تستخدم هذا القسم لاتخاذ قرار تداول قبل إضافة مصدر بيانات موثوق.</div></div>
+    </section>
+
+    <section id="risk" class="hidden">
+      <div class="section-title">حاسبة إدارة المخاطر</div>
+      <div class="card">
+        <label class="label" for="balance">رصيد الحساب بالدولار</label><input id="balance" type="number" inputmode="decimal" placeholder="مثال: 100">
+        <label class="label" for="riskPct">نسبة المخاطرة المقترحة للحساب (%)</label><input id="riskPct" type="number" inputmode="decimal" value="1">
+        <button class="btn primary" style="width:100%" onclick="calcRisk()">احسب حد المخاطرة</button>
+        <div id="riskResult" class="item" style="margin-top:12px">أدخل الرصيد لحساب قيمة المخاطرة فقط.</div>
+        <div class="notice">الحاسبة لا تحدد حجم عقد MT5؛ يلزم معرفة قيمة النقطة ومواصفات العقد لدى وسيطك قبل حساب الحجم.</div>
+      </div>
+    </section>
+
+    <section id="settings" class="hidden">
+      <div class="section-title">الإعدادات</div>
+      <div class="list"><div class="item">اللغة: العربية</div><div class="item">نوع التطبيق: ويب قابل للتثبيت (PWA)</div><div class="item">تنفيذ الصفقات: غير متاح — التنفيذ يدوي على MT5</div><div class="item">حالة الاتصال: غير مربوط بمصدر بيانات</div></div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="active" data-tab="home" onclick="showTab('home',this)"><span>⌂</span>الرئيسية</button>
+    <button data-tab="analysis" onclick="showTab('analysis',this)"><span>⌁</span>التحليل</button>
+    <button data-tab="news" onclick="showTab('news',this)"><span>▤</span>الأخبار</button>
+    <button data-tab="risk" onclick="showTab('risk',this)"><span>◈</span>المخاطر</button>
+    <button data-tab="settings" onclick="showTab('settings',this)"><span>⚙</span>الإعدادات</button>
+  </nav>
+  <script>
+    function showTab(id,el){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));let b=el||document.querySelector('nav button[data-tab="'+id+'"]');if(b)b.classList.add('active');window.scrollTo(0,0)}
+    function demoSignal(side){const names={BUY:'شراء — مثال توضيحي فقط',SELL:'بيع — مثال توضيحي فقط',WAIT:'انتظار — لا توجد إشارة مؤكدة'};document.getElementById('signal').textContent=names[side]+' | ليست توصية ولا تعتمد على بيانات حية.'}
+    function calcRisk(){let b=Number(document.getElementById('balance').value),p=Number(document.getElementById('riskPct').value);let out=document.getElementById('riskResult');if(!(b>0)||!(p>0)||p>100){out.textContent='أدخل رصيداً صحيحاً ونسبة بين 0 و100.';return}out.textContent='قيمة المخاطرة الحسابية: $'+(b*p/100).toFixed(2)+' (ليست حجم العقد أو ضماناً للحد من الخسارة).'}
+    if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+  </script>
+</body>
+</html>
