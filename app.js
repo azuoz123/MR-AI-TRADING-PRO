@@ -14,6 +14,7 @@ const scannerList = document.querySelector("#scannerList");
 const STATUS_LABELS = {
   live: "سعر حي",
   cached: "محفوظ مؤقتاً",
+  closed: "السوق مغلق",
   demo: "بيانات افتراضية"
 };
 
@@ -22,6 +23,59 @@ function formatPrice(symbol, price) {
   if (symbol === "XAUUSD") return price.toFixed(2);
   if (symbol === "USDJPY" || symbol === "EURJPY" || symbol === "GBPJPY") return price.toFixed(3);
   return price.toFixed(5);
+}
+
+function calcEMA(values, period) {
+  if (!Array.isArray(values) || values.length < period) return null;
+  const k = 2 / (period + 1);
+  let ema = values.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  for (let i = period; i < values.length; i++) {
+    ema = values[i] * k + ema * (1 - k);
+  }
+  return ema;
+}
+
+function calcRSI(values, period = 14) {
+  if (!Array.isArray(values) || values.length <= period) return null;
+  let gains = 0;
+  let losses = 0;
+  for (let i = 1; i <= period; i++) {
+    const diff = values[i] - values[i - 1];
+    if (diff >= 0) gains += diff;
+    else losses += Math.abs(diff);
+  }
+  let avgGain = gains / period;
+  let avgLoss = losses / period;
+  for (let i = period + 1; i < values.length; i++) {
+    const diff = values[i] - values[i - 1];
+    const gain = diff > 0 ? diff : 0;
+    const loss = diff < 0 ? Math.abs(diff) : 0;
+    avgGain = (avgGain * (period - 1) + gain) / period;
+    avgLoss = (avgLoss * (period - 1) + loss) / period;
+  }
+  if (avgLoss === 0) return 100;
+  const rs = avgGain / avgLoss;
+  return 100 - 100 / (1 + rs);
+}
+
+function calcATR(candles, period = 14) {
+  if (!Array.isArray(candles) || candles.length <= period) return null;
+  const trs = [];
+  for (let i = 1; i < candles.length; i++) {
+    const curr = candles[i];
+    const prevClose = candles[i - 1].close;
+    const tr = Math.max(
+      curr.high - curr.low,
+      Math.abs(curr.high - prevClose),
+      Math.abs(curr.low - prevClose)
+    );
+    trs.push(tr);
+  }
+  let atr = trs.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  for (let i = period; i < trs.length; i++) {
+    atr = (atr * (period - 1) + trs[i]) / period;
+  }
+  return atr;
 }
 
 function renderMarketSkeleton() {
@@ -84,20 +138,49 @@ document.querySelector("#analyze").addEventListener("click", async () => {
   const tf = document.querySelector("#timeframe").value;
   const resultEl = document.querySelector("#analysisResult");
 
-  resultEl.innerHTML = `<b>جاري جلب البيانات لـ ${symSelect} · ${tf}...</b>`;
+  resultEl.innerHTML = `<b>جاري حساب المؤشرات لـ ${symSelect} · ${tf}...</b>`;
 
-  let quoteInfo = "";
-  if (window.MarketDataService && typeof window.MarketDataService.fetchQuote === "function") {
-    const quote = await window.MarketDataService.fetchQuote(symCode);
-    const label = STATUS_LABELS[quote.status] || "بيانات افتراضية";
-    quoteInfo = `<p><b>السعر المرجعي:</b> ${formatPrice(symCode, quote.price)} (${label} — ${quote.source})</p>`;
+  if (!window.MarketDataService || typeof window.MarketDataService.fetchHistory !== "function") {
+    resultEl.innerHTML = `<b>تعذر الوصول إلى خدمة البيانات.</b>`;
+    return;
   }
 
-  resultEl.innerHTML = `<b>شرح تدريبي: ${symSelect} · ${tf}</b>${quoteInfo}<p>في التطبيق المتصل بالبيانات، تتم مقارنة EMA 20 مع EMA 50 لفهم الاتجاه، ويُقرأ RSI لقياس الزخم، بينما يوضح ATR مدى الحركة المعتاد. لا يمكن استنتاج اتجاه حالي من هذه النسخة لأنها لا تستقبل شموعاً حقيقية.</p><p><b>النتيجة:</b> لا تتوفر بيانات كافية لتقييم السوق.</p>`;
+  const history = await window.MarketDataService.fetchHistory(symCode, tf);
+  const closes = history.candles.map((c) => c.close);
+  const ema20 = calcEMA(closes, 20);
+  const ema50 = calcEMA(closes, 50);
+  const rsi14 = calcRSI(closes, 14);
+  const atr14 = calcATR(history.candles, 14);
+
+  const label = STATUS_LABELS[history.status] || "بيانات افتراضية";
+  const trendText =
+    ema20 !== null && ema50 !== null
+      ? ema20 > ema50
+        ? "صاعد تعليمياً (EMA 20 أعلى من EMA 50)"
+        : "هابط تعليمياً (EMA 20 أدنى من EMA 50)"
+      : "غير كافٍ";
+
+  const rsiText =
+    rsi14 === null
+      ? "—"
+      : `${rsi14.toFixed(1)} (${rsi14 >= 70 ? "تشبع شرائي" : rsi14 <= 30 ? "تشبع بيعي" : "منطقة متوازنة"})`;
+
+  resultEl.innerHTML = `
+    <b>قراءة تدريبية: ${symSelect} · ${tf}</b>
+    <p><b>السعر المرجعي:</b> ${formatPrice(symCode, history.price)} (${label} — ${history.source})</p>
+    <p><b>EMA 20 / EMA 50:</b> ${formatPrice(symCode, ema20)} / ${formatPrice(symCode, ema50)} — <i>${trendText}</i></p>
+    <p><b>RSI (14):</b> ${rsiText}</p>
+    <p><b>ATR (14):</b> ${formatPrice(symCode, atr14)}</p>
+    <p class="muted">تنبيه: الحسابات مبنية على سلسلة شموع تجريبية/مرجعية لأغراض التدريب وليست توصية استثمارية.</p>
+  `;
 });
 
 refreshMarketPrices();
 setInterval(refreshMarketPrices, 60 * 1000);
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshMarketPrices();
+});
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
