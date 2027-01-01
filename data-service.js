@@ -1,5 +1,5 @@
 (() => {
-  const CACHE_PREFIX = "mr_ai_market_v3_";
+  const CACHE_PREFIX = "mr_ai_market_v4_";
   const CACHE_TTL_MS = 60 * 1000;
 
   const DEMO_QUOTES = {
@@ -92,28 +92,36 @@
   }
 
   async function fetchFromFrankfurter(from, to) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
-    try {
-      const res = await fetch(`https://api.frankfurter.app/latest?from=${from}&to=${to}`, {
-        signal: controller.signal
-      });
-      if (!res.ok) return null;
-      const json = await res.json();
-      const rate = json && json.rates && Number(json.rates[to]);
-      return typeof rate === "number" && !Number.isNaN(rate) && rate > 0 ? rate : null;
-    } catch (_) {
-      return null;
-    } finally {
-      clearTimeout(timer);
+    const endpoints = [
+      `https://api.frankfurter.dev/v1/latest?base=${from}&symbols=${to}`,
+      `https://api.frankfurter.dev/latest?from=${from}&to=${to}`,
+      `https://api.frankfurter.app/latest?from=${from}&to=${to}`
+    ];
+
+    for (const url of endpoints) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) continue;
+        const json = await res.json();
+        const rate = json && json.rates && Number(json.rates[to]);
+        if (typeof rate === "number" && !Number.isNaN(rate) && rate > 0) {
+          return { rate, date: json.date || null };
+        }
+      } catch (_) {
+        // جرّب الرابط الاحتياطي التالي
+      } finally {
+        clearTimeout(timer);
+      }
     }
+    return null;
   }
 
   async function fetchQuote(symbol, { force = false } = {}) {
     const cleanSym = String(symbol || "").toUpperCase().trim();
     const marketOpen = isForexMarketOpen();
 
-    // الذهب يبقى مرجعياً تدريبياً دون اتصال حي
     if (cleanSym === "XAUUSD") {
       return {
         symbol: cleanSym,
@@ -137,9 +145,14 @@
 
     if (CURRENCY_PAIRS[cleanSym]) {
       const { from, to } = CURRENCY_PAIRS[cleanSym];
-      const rate = await fetchFromFrankfurter(from, to);
-      if (rate) {
-        const payload = { symbol: cleanSym, price: rate, source: "Frankfurter API" };
+      const result = await fetchFromFrankfurter(from, to);
+      if (result) {
+        const payload = {
+          symbol: cleanSym,
+          price: result.rate,
+          date: result.date,
+          source: result.date ? `Frankfurter (${result.date})` : "Frankfurter API"
+        };
         writeCache("quote_" + cleanSym, payload);
         return {
           ...payload,
