@@ -1,11 +1,11 @@
 const instruments = [
-  { name: "XAUUSD", desc: "الذهب مقابل الدولار", vol: 72, move: "مرتفع نسبياً" },
-  { name: "GBPJPY", desc: "الإسترليني مقابل الين", vol: 88, move: "مرتفع نسبياً" },
-  { name: "GBPUSD", desc: "الإسترليني مقابل الدولار", vol: 64, move: "متوسط" },
-  { name: "EURJPY", desc: "اليورو مقابل الين", vol: 76, move: "مرتفع نسبياً" },
-  { name: "GBPAUD", desc: "الإسترليني مقابل الأسترالي", vol: 82, move: "مرتفع نسبياً" },
-  { name: "EURUSD", desc: "اليورو مقابل الدولار", vol: 48, move: "متوسط" },
-  { name: "USDJPY", desc: "الدولار مقابل الين", vol: 57, move: "متوسط" }
+  { name: "XAUUSD", desc: "الذهب مقابل الدولار", vol: 72, move: "مرتفع نسبياً", baseSpread: 0.35 },
+  { name: "GBPJPY", desc: "الإسترليني مقابل الين", vol: 88, move: "مرتفع نسبياً", baseSpread: 2.2 },
+  { name: "GBPUSD", desc: "الإسترليني مقابل الدولار", vol: 64, move: "متوسط", baseSpread: 1.2 },
+  { name: "EURJPY", desc: "اليورو مقابل الين", vol: 76, move: "مرتفع نسبياً", baseSpread: 1.6 },
+  { name: "GBPAUD", desc: "الإسترليني مقابل الأسترالي", vol: 82, move: "مرتفع نسبياً", baseSpread: 2.8 },
+  { name: "EURUSD", desc: "اليورو مقابل الدولار", vol: 48, move: "متوسط", baseSpread: 0.8 },
+  { name: "USDJPY", desc: "الدولار مقابل الين", vol: 57, move: "متوسط", baseSpread: 1.0 }
 ];
 
 const marketList = document.querySelector("#marketList");
@@ -23,6 +23,34 @@ function formatPrice(symbol, price) {
   if (symbol === "XAUUSD") return price.toFixed(2);
   if (symbol === "USDJPY" || symbol === "EURJPY" || symbol === "GBPJPY") return price.toFixed(3);
   return price.toFixed(5);
+}
+
+// تقدير تعليمي للسبريد لأن Frankfurter يوفّر سعراً مرجعياً واحداً وليس Bid/Ask
+function estimateSpread(symbol, status, marketOpen) {
+  const item = instruments.find((x) => x.name === symbol);
+  const base = item ? item.baseSpread : 1.0;
+
+  let multiplier = 1.0;
+  if (!marketOpen || status === "closed") multiplier = 2.8; // اتساع نموذجي عند الإغلاق/ضعف السيولة
+  else if (status === "cached") multiplier = 1.3;
+  else if (status === "demo") multiplier = 1.5;
+
+  const value = base * multiplier;
+  if (symbol === "XAUUSD") {
+    return `${value.toFixed(2)} $`;
+  }
+  return `${value.toFixed(1)} pip`;
+}
+
+function getMarketSessionLabel(quote) {
+  const isOpen =
+    typeof quote.marketOpen === "boolean"
+      ? quote.marketOpen
+      : window.MarketDataService?.isForexMarketOpen?.() ?? false;
+
+  if (quote.symbol === "XAUUSD") return "مرجع مغلق/غير متصل";
+  if (quote.status === "closed" || !isOpen) return "السوق مغلق";
+  return "السوق مفتوح";
 }
 
 function calcEMA(values, period) {
@@ -108,7 +136,17 @@ async function refreshMarketPrices() {
         const quote = await window.MarketDataService.fetchQuote(item.name);
         const label = STATUS_LABELS[quote.status] || "بيانات افتراضية";
         const priceText = formatPrice(item.name, quote.price);
-        card.innerHTML = `<div><b>${item.name}</b><small>${item.desc} · ${quote.source}</small></div><span><b>${priceText}</b> · ${label}</span>`;
+        const sessionText = getMarketSessionLabel({ ...quote, symbol: item.name });
+        const spreadText = estimateSpread(item.name, quote.status, quote.marketOpen);
+
+        card.innerHTML = `
+          <div>
+            <b>${item.name}</b>
+            <small>${item.desc} · ${quote.source}</small>
+            <small class="muted">${sessionText} · سبريد تقديري: ${spreadText}</small>
+          </div>
+          <span><b>${priceText}</b> · ${label}</span>
+        `;
       } catch (_) {
         card.innerHTML = `<div><b>${item.name}</b><small>${item.desc}</small></div><span>بيانات افتراضية</span>`;
       }
@@ -153,6 +191,9 @@ document.querySelector("#analyze").addEventListener("click", async () => {
   const atr14 = calcATR(history.candles, 14);
 
   const label = STATUS_LABELS[history.status] || "بيانات افتراضية";
+  const sessionText = getMarketSessionLabel({ ...history, symbol: symCode });
+  const spreadText = estimateSpread(symCode, history.status, history.marketOpen);
+
   const trendText =
     ema20 !== null && ema50 !== null
       ? ema20 > ema50
@@ -168,10 +209,11 @@ document.querySelector("#analyze").addEventListener("click", async () => {
   resultEl.innerHTML = `
     <b>قراءة تدريبية: ${symSelect} · ${tf}</b>
     <p><b>السعر المرجعي:</b> ${formatPrice(symCode, history.price)} (${label} — ${history.source})</p>
+    <p><b>حالة السوق والسبريد التقديري:</b> ${sessionText} · ${spreadText}</p>
     <p><b>EMA 20 / EMA 50:</b> ${formatPrice(symCode, ema20)} / ${formatPrice(symCode, ema50)} — <i>${trendText}</i></p>
     <p><b>RSI (14):</b> ${rsiText}</p>
     <p><b>ATR (14):</b> ${formatPrice(symCode, atr14)}</p>
-    <p class="muted">تنبيه: الحسابات مبنية على سلسلة شموع تجريبية/مرجعية لأغراض التدريب وليست توصية استثمارية.</p>
+    <p class="muted">تنبيه: السبريد تقديري تعليمي (لا يتوفر Bid/Ask مباشر من Frankfurter)، والحسابات مبنية على سلسلة شموع تدريبية وليست توصية.</p>
   `;
 });
 
